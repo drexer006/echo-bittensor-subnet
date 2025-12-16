@@ -1,5 +1,5 @@
 # The MIT License (MIT)
-# Copyright © 2023 Yuma Rao
+# Copyright © 2025 EchoIC Labs
 
 # Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
 # documentation files (the “Software”), to deal in the Software without restriction, including without limitation
@@ -23,15 +23,15 @@ import traceback
 
 import bittensor as bt
 
-from template.base.neuron import BaseNeuron
-from template.utils.config import add_miner_args
+from echo.base.neuron import BaseNeuron
+from echo.utils.config import add_miner_args
 
 from typing import Union
 
 
 class BaseMinerNeuron(BaseNeuron):
     """
-    Base class for Bittensor miners.
+    Base class for EchoIC Labs miners.
     """
 
     neuron_type: str = "MinerNeuron"
