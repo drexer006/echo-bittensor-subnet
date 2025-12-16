@@ -23,33 +23,49 @@ import echo
 # import base miner class
 from echo.base.miner import BaseMinerNeuron
 
+from typing import overload, Union
 
 class Miner(BaseMinerNeuron):
     """
     EchoIC Labs miner neuron class.
     """
 
-    async def forward(
-        self, synapse: echo.protocol.Synapse
-    ) -> echo.protocol.Synapse:
+    # Forward functions
+
+    async def forward_hello_world(
+        self, synapse: echo.protocol.HelloWorld
+    ) -> echo.protocol.HelloWorld:
         """
-        Processes the incoming synapse by performing a predefined operation on the input data.
+        Processes the incoming synapse by performing a hello world operation and returning the synapse.
         """
+
+        synapse.version = self.__spec_version__
+
         return synapse
 
-    async def blacklist(
-        self, synapse: echo.protocol.Synapse
+    async def forward_clone_voice(
+        self, synapse: echo.protocol.CloneVoice
+    ) -> echo.protocol.CloneVoice:
+        """
+        Processes the incoming synapse by performing a clone voice operation and returning the result to the validator.
+        """
+
+        return synapse
+
+    # Blacklist functions
+
+    @overload
+    async def blacklist_hello_world(self, synapse: echo.protocol.HelloWorld) -> typing.Tuple[bool, str]: ...
+    @overload
+    async def blacklist_clone_voice(self, synapse: echo.protocol.CloneVoice) -> typing.Tuple[bool, str]: ...
+
+    async def blacklist_requests(
+        self, synapse: Union[echo.protocol.HelloWorld]
     ) -> typing.Tuple[bool, str]:
         """
-        Determines whether an incoming request should be blacklisted and thus ignored.
-
-        Args:
-            synapse (echo.protocol.Synapse): A synapse object constructed from the headers of the incoming request.
-
-        Returns:
-            Tuple[bool, str]: A tuple containing a boolean indicating whether the synapse's hotkey is blacklisted, and a string providing the reason for the decision.
+        Determines whether a request should be blacklisted based on the hotkey status.
         """
-
+        
         if synapse.dendrite is None or synapse.dendrite.hotkey is None:
             bt.logging.warning(
                 "Received a request without a dendrite or hotkey."
@@ -74,22 +90,33 @@ class Miner(BaseMinerNeuron):
                     f"Blacklisting a request from non-validator hotkey {synapse.dendrite.hotkey}"
                 )
                 return True, "Non-validator hotkey"
+        
+        if self.metagraph.S[caller_uid] < self.config.neuron.vpermit_tao_limit:
+            # Filter validator permit with stake.
+            bt.logging.warning(
+                f"Blacklisting a request from non-validator hotkey {synapse.dendrite.hotkey}"
+            )
+            return True, "Non-validator hotkey"
 
         bt.logging.trace(
             f"Not Blacklisting recognized hotkey {synapse.dendrite.hotkey}"
         )
         return False, "Hotkey recognized!"
 
-    async def priority(self, synapse: echo.protocol.Synapse) -> float:
-        """
-        The priority function determines the order in which requests are handled. More valuable or higher-priority requests are processed before others.
+    # Priority functions
 
-        Args:
-            synapse (echo.protocol.Synapse): The synapse object that contains metadata about the incoming request.
+    @overload
+    async def priority_hello_world(self, synapse: echo.protocol.HelloWorld) -> float: ...
+    @overload
+    async def priority_clone_voice(self, synapse: echo.protocol.CloneVoice) -> float: ...
 
-        Returns:
-            float: A priority score derived from the stake of the calling entity.
+    async def priority_requests(
+        self, synapse: Union[echo.protocol.HelloWorld]
+    ) -> float:
         """
+        Assigns a priority to requests based on the stake of the requesting entity.
+        """
+
         if synapse.dendrite is None or synapse.dendrite.hotkey is None:
             bt.logging.warning(
                 "Received a request without a dendrite or hotkey."
@@ -106,7 +133,6 @@ class Miner(BaseMinerNeuron):
             f"Prioritizing {synapse.dendrite.hotkey} with value: {priority}"
         )
         return priority
-
 
 # This is the main function, which runs the miner.
 if __name__ == "__main__":

@@ -31,7 +31,7 @@ from typing import Union
 
 class BaseMinerNeuron(BaseNeuron):
     """
-    Base class for EchoIC Labs miners.
+    Base class for miners.
     """
 
     neuron_type: str = "MinerNeuron"
@@ -62,9 +62,13 @@ class BaseMinerNeuron(BaseNeuron):
         # Attach determiners which functions are called when servicing a request.
         bt.logging.info(f"Attaching forward function to miner axon.")
         self.axon.attach(
-            forward_fn=self.forward,
-            blacklist_fn=self.blacklist,
-            priority_fn=self.priority,
+            forward_fn=self.forward_hello_world,
+            blacklist_fn=self.blacklist_hello_world,
+            priority_fn=self.priority_hello_world,
+        ).attach(
+            forward_fn=self.forward_clone_voice,
+            blacklist_fn=self.blacklist_clone_voice,
+            priority_fn=self.priority_clone_voice,
         )
         bt.logging.info(f"Axon created: {self.axon}")
 

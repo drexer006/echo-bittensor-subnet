@@ -15,10 +15,31 @@
 # OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 # DEALINGS IN THE SOFTWARE.
 
-import typing
 import bittensor as bt
+from typing import Optional
 
-class HelloWorldSynapse(bt.Synapse):
+class HelloWorld(bt.Synapse):
     """
-    EchoIC Labs hello world synapse protocol.
+    Validators can use this protocol to request miners to perform a hello world operation, 
+    miners will then perform the operation and return the result to the validator.
+    
+    Args:
+        version: The version of the hello world operation.
     """
+
+    version: Optional[str] = None
+
+class CloneVoice(bt.Synapse):
+    """
+    Validators can use this protocol to request miners to clone a voice, 
+    miners will then clone the voice and return the result to the validator.
+    
+    Args:
+        task_url: The URL of the task to clone.
+        result_url: The URL of the cloned voice.
+        timeout: The timeout for the clone voice task.
+    """
+
+    task_url: Optional[str] = None
+    result_url: Optional[str] = None
+    timeout: Optional[int] = None
