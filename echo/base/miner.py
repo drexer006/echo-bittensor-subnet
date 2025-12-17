@@ -28,6 +28,7 @@ from echo.utils.config import add_miner_args
 
 from typing import Union
 
+from echo.miner.pipeline import VoiceCloningPipeline
 
 class BaseMinerNeuron(BaseNeuron):
     """
@@ -77,6 +78,7 @@ class BaseMinerNeuron(BaseNeuron):
         self.is_running: bool = False
         self.thread: Union[threading.Thread, None] = None
         self.lock = asyncio.Lock()
+        self.voice_cloning_pipeline = VoiceCloningPipeline(method=self.config.voice_cloning.method)
 
     def run(self):
         """

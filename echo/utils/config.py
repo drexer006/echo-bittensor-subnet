@@ -168,6 +168,13 @@ def add_miner_args(cls, parser):
         help="Wandb entity to log to.",
     )
 
+    parser.add_argument(
+        "--voice_cloning.method",
+        type=str,
+        default="xtts",
+        help="Voice cloning method to use.",
+        choices=["xtts", "bark", "tortoise", "rvc"],
+    )
 
 def add_validator_args(cls, parser):
     """Add validator specific arguments to the parser."""
