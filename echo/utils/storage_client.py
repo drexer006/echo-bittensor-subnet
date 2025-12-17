@@ -17,15 +17,71 @@
 
 from minio import Minio
 import os
+import tempfile
+import requests
+import shutil
 import asyncio
 import datetime
 import boto3
+import functools
 import bittensor as bt
 from botocore.exceptions import ClientError
 from botocore.client import Config
 from botocore.config import Config as BotoConfig
 from concurrent.futures import ThreadPoolExecutor
 from echo.settings import SETTINGS
+
+CACHE_DIR = os.path.join(tempfile.gettempdir(), "echo_download_cache")
+os.makedirs(CACHE_DIR, exist_ok=True)
+
+async def download_to_cache(url, max_workers=3):
+    """
+    Asynchronously downloads the file from the given URL to the cache directory and returns the local file path.
+    Designed for large files such as audio and text.
+    """
+    filename = os.path.basename(url.split("?")[0]) or next(tempfile._get_candidate_names())
+    local_path = os.path.join(CACHE_DIR, filename)
+
+    # Avoid re-downloading if file exists
+    if os.path.isfile(local_path):
+        return local_path
+
+    # Define the sync download function
+    def _sync_download():
+        try:
+            with requests.get(url, stream=True, timeout=60) as r:
+                r.raise_for_status()
+                with open(local_path, "wb") as f:
+                    shutil.copyfileobj(r.raw, f, length=16*1024)  # Use a chunk size for large files
+            bt.logging.success(f"Successfully downloaded {url} to {local_path}")
+            return local_path
+        except Exception as e:
+            if os.path.exists(local_path):
+                os.remove(local_path)
+            bt.logging.error(f"Error downloading {url}: {e}")
+            return None
+
+    loop = asyncio.get_running_loop()
+    # Use a threadpool for blocking I/O
+    return await loop.run_in_executor(None, _sync_download)
+    
+def remove_cached_file(local_path):
+    """
+    Removes the specified file from the cache directory.
+    """
+    # Ensure we're not deleting files outside the cache directory for safety
+    abs_path = os.path.abspath(local_path)
+    try:
+        if not abs_path.startswith(os.path.abspath(CACHE_DIR) + os.sep):
+            bt.logging.error(f"Can only remove files within the cache directory.")
+            return False
+        if os.path.exists(abs_path):
+            os.remove(abs_path)
+            bt.logging.success(f"Successfully removed {local_path} from cache")
+            return True
+    except Exception as e:
+        bt.logging.error(f"Error removing {local_path} from cache: {e}")
+        return False
 
 class BackblazeClient:
     """
@@ -705,7 +761,6 @@ class CloudflareR2Client:
             bt.logging.error(f"There was an issue with deleting the client!")
             pass
 
-
 def get_storage_client():
     """
     Get the storage client based on the bucket type.
@@ -738,3 +793,5 @@ def get_storage_client():
         )
     else:
         raise ValueError(f"Unsupported bucket type: {bucket_type}")
+
+storage_client = get_storage_client()

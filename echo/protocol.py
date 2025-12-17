@@ -35,11 +35,13 @@ class CloneVoice(bt.Synapse):
     miners will then clone the voice and return the result to the validator.
     
     Args:
-        task_url: The URL of the task to clone.
+        voice_url: The URL of the voice to clone.
+        transcript_url: The URL of the transcript to clone.
         result_url: The URL of the cloned voice.
         timeout: The timeout for the clone voice task.
     """
 
-    task_url: Optional[str] = None
+    voice_url: Optional[str] = None
+    transcript_url: Optional[str] = None
     result_url: Optional[str] = None
     timeout: Optional[int] = None

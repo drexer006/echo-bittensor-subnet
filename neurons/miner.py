@@ -19,11 +19,9 @@ import time
 import typing
 import bittensor as bt
 import echo
-
-# import base miner class
 from echo.base.miner import BaseMinerNeuron
-
 from typing import overload, Union
+from echo.utils import storage_client, download_to_cache
 
 class Miner(BaseMinerNeuron):
     """
@@ -50,6 +48,21 @@ class Miner(BaseMinerNeuron):
         Processes the incoming synapse by performing a clone voice operation and returning the result to the validator.
         """
 
+        # Download the task data from TASK URL
+        original_voice_path = await download_to_cache(synapse.voice_url)
+        if not original_voice_path:
+            return synapse
+        
+        transcript_path = await download_to_cache(synapse.transcript_url)
+        if not transcript_path:
+            return synapse
+
+        # Process the voice and transcript, and clone the voice
+        cloned_voice_path = await clone_voice(original_voice_path, transcript_path, timeout=synapse.timeout)
+        if not cloned_voice_path:
+            return synapse
+
+        synapse.voice_url = cloned_voice_path
         return synapse
 
     # Blacklist functions
