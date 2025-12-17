@@ -26,10 +26,10 @@ from datetime import datetime
 from echo.utils import storage_client
 
 # Import voice cloning modules
-from voice_cloner_xtts import XTTSVoiceCloner
-from voice_cloner_bark import BarkVoiceCloner
-from voice_cloner_tortoise import TortoiseVoiceCloner
-from voice_cloner_rvc import RVCVoiceCloner
+from .voice_cloner_xtts import XTTSVoiceCloner
+from .voice_cloner_bark import BarkVoiceCloner
+from .voice_cloner_tortoise import TortoiseVoiceCloner
+from .voice_cloner_rvc import RVCVoiceCloner
 
 import multiprocessing
 import threading
