@@ -18,9 +18,10 @@
 import time
 import bittensor as bt
 
-from echo.protocol import HelloWorldSynapse
+from echo.protocol import HelloWorld, CloneVoice
 from echo.validator.reward import get_rewards
 from echo.utils.uids import get_random_uids
+from echo.validator.api import request_data_from_server
 
 
 async def forward(self):
@@ -33,27 +34,24 @@ async def forward(self):
         self (:obj:`bittensor.neuron.Neuron`): The neuron object which contains all the necessary state for the validator.
 
     """
-    # get_random_uids is an example method, but you can replace it with your own.
-    miner_uids = get_random_uids(self, k=self.config.neuron.sample_size)
+    # Request Data to the server
+    responses = request_data_from_server(self.server_config)
+    if responses is None:
+        bt.logging.error("No Task to execute, waiting for new task...")
+        time.sleep(60)
+        return
 
-    # The dendrite client queries the network.
-    responses = await self.dendrite(
-        # Send the query to selected miner axons in the network.
-        axons=[self.metagraph.axons[uid] for uid in miner_uids],
-        # Construct a dummy query. This simply contains a single integer.
-        synapse=Dummy(dummy_input=self.step),
-        # All responses have the deserialize function called on them before returning.
-        # You are encouraged to define your own deserialization function.
-        deserialize=True,
+    # Check the current available miners
+    all_miner_uids = get_random_uids(self, k=self.metagraph.n.item())
+    responses = await self.dendrite.forward(
+        axons=[self.metagraph.axons[uid] for uid in all_miner_uids],
+        synapse=HelloWorld(),
     )
+    active_miners = [uid for uid in all_miner_uids if responses[uid] is not None]
+    if len(active_miners) == 0:
+        bt.logging.error("No active miners available, waiting for new active miners...")
+        time.sleep(60)
+        return
 
-    # Log the results for monitoring purposes.
-    bt.logging.info(f"Received responses: {responses}")
-
-    # Adjust the scores based on responses from miners.
-    rewards = get_rewards(self, query=self.step, responses=responses)
-
-    bt.logging.info(f"Scored responses: {rewards}")
-    # Update the scores based on the rewards. You may want to define your own update_scores function for custom behavior.
-    self.update_scores(rewards, miner_uids)
-    time.sleep(5)
+    selected_miners = get_random_uids(self, k=self.config.neuron.sample_size, among_uids=active_miners)
+    bt.logging.info(f"Selected miners: {selected_miners}, count: {len(selected_miners)}")

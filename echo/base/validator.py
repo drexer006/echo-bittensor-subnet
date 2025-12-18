@@ -33,7 +33,7 @@ from echo.base.utils.weight_utils import (
 )
 from echo.mock import MockDendrite
 from echo.utils.config import add_validator_args
-
+from echo.configs import ServerConfig
 
 class BaseValidatorNeuron(BaseNeuron):
     """
@@ -81,6 +81,7 @@ class BaseValidatorNeuron(BaseNeuron):
         self.is_running: bool = False
         self.thread: Union[threading.Thread, None] = None
         self.lock = asyncio.Lock()
+        self.server_config = ServerConfig()
 
     def serve_axon(self):
         """Serve axon to enable external connections."""
