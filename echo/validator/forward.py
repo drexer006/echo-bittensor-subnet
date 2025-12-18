@@ -35,13 +35,13 @@ async def forward(self):
 
     """
     # Request Data to the server
-    responses = request_data_from_server(self.server_config)
-    if responses is None:
+    data_to_execute = request_data_from_server(self.server_config)
+    if data_to_execute is None:
         bt.logging.error("No Task to execute, waiting for new task...")
         time.sleep(60)
         return
 
-    # Check the current available miners
+    # Check the current available miners and randomly select a subset of miners to query
     all_miner_uids = get_random_uids(self, k=self.metagraph.n.item())
     responses = await self.dendrite.forward(
         axons=[self.metagraph.axons[uid] for uid in all_miner_uids],
@@ -52,6 +52,26 @@ async def forward(self):
         bt.logging.error("No active miners available, waiting for new active miners...")
         time.sleep(60)
         return
+    bt.logging.info(f"Active miners: {active_miners}, count: {len(active_miners)}")
 
-    selected_miners = get_random_uids(self, k=self.config.neuron.sample_size, among_uids=active_miners)
+    selected_miners = get_random_uids(self, k=self.server_config.sample_size, among_uids=active_miners)
     bt.logging.info(f"Selected miners: {selected_miners}, count: {len(selected_miners)}")
+
+    # Forward the voice clone task to the selected miners
+    bt.logging.info(f"Forwarding voice clone task to selected miners: {selected_miners}")
+    responses = await self.dendrite.forward(
+        axons=[self.metagraph.axons[uid] for uid in selected_miners],
+        synapse=CloneVoice(
+            voice_url=data_to_execute["voice_url"],
+            transcript_url=data_to_execute["transcript_url"],
+            timeout=data_to_execute["timeout"],
+        ),
+    )
+    bt.logging.info(f"Received responses: {responses}")
+
+    # Adjust the scores based on responses from miners
+    rewards = await get_rewards(self, data=data_to_execute, responses=responses, uids=selected_miners)
+
+    bt.logging.info(f"Scored responses: {rewards}")
+    # Update the scores based on the rewards. You may want to define your own update_scores function for custom behavior.
+    self.update_scores(rewards, selected_miners)
