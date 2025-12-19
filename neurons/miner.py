@@ -59,8 +59,7 @@ class Miner(BaseMinerNeuron):
             return synapse
 
         # Process the voice and transcript, and clone the voice
-        cloned_voice_path = await self.voice_cloning_pipeline.run_pipeline(original_voice_path, transcript_path, timeout=synapse.timeout)
-        synapse.voice_url = cloned_voice_path
+        synapse.result_url = await self.voice_cloning_pipeline.run_pipeline(original_voice_path, transcript_path, timeout=synapse.timeout)
 
         end_time = time.time()
         bt.logging.info(f"Total time taken: {end_time - start_time} seconds")
