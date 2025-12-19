@@ -22,7 +22,7 @@ import bittensor as bt
 from echo.protocol import HelloWorld, CloneVoice
 from echo.validator.reward import get_rewards
 from echo.utils.uids import get_random_uids
-from echo.validator.api import request_data_from_server
+from echo.validator.api import request_data_from_server, mark_as_processed
 from echo.utils import download_to_cache
 
 
@@ -87,3 +87,6 @@ async def forward(self):
     bt.logging.info(f"Scored responses: {rewards}")
     # Update the scores based on the rewards. You may want to define your own update_scores function for custom behavior.
     self.update_scores(rewards, selected_miners)
+
+    # Mark as processed the data that has been executed
+    mark_as_processed(self.server_config, data_to_execute["id"])

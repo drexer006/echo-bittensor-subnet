@@ -40,3 +40,19 @@ def request_data_from_server(server_config: ServerConfig, params: dict = None, t
     response = requests.get(server_config.url, headers=headers, params=params, timeout=timeout)
     response.raise_for_status()
     return response.json()
+
+def mark_as_processed(server_config: ServerConfig, data_id: str):
+    """
+    Marks a data as processed by the server.
+
+    Args:
+        server_config (ServerConfig): The server configuration.
+        data_id (str): The ID of the data to mark as processed.
+    """
+    headers = {
+        "Authorization": f"Bearer {server_config.api_key}",
+        "Content-Type": "application/json"
+    }
+    response = requests.post(f"{server_config.url}/processed", headers=headers, json={"data_id": data_id})
+    response.raise_for_status()
+    return response.json()
