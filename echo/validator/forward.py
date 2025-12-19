@@ -16,12 +16,14 @@
 # DEALINGS IN THE SOFTWARE.
 
 import time
+import asyncio
 import bittensor as bt
 
 from echo.protocol import HelloWorld, CloneVoice
 from echo.validator.reward import get_rewards
 from echo.utils.uids import get_random_uids
 from echo.validator.api import request_data_from_server
+from echo.utils import download_to_cache
 
 
 async def forward(self):
@@ -70,7 +72,17 @@ async def forward(self):
     bt.logging.info(f"Received responses: {responses}")
 
     # Adjust the scores based on responses from miners
-    rewards = await get_rewards(self, data=data_to_execute, responses=responses, uids=selected_miners)
+    original_voice_path = await download_to_cache(data_to_execute["voice_url"])
+    transcript_path = await download_to_cache(data_to_execute["transcript_url"])
+
+    # Read transcript asynchronously in a threadpool for large files
+    loop = asyncio.get_running_loop()
+    def read_transcript():
+        with open(transcript_path, "r") as f:
+            return f.read().strip()
+    transcript = await loop.run_in_executor(None, read_transcript)
+
+    rewards = await get_rewards(self, original_voice_path=original_voice_path, transcript=transcript, responses=responses, uids=selected_miners)
 
     bt.logging.info(f"Scored responses: {rewards}")
     # Update the scores based on the rewards. You may want to define your own update_scores function for custom behavior.

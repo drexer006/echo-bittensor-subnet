@@ -34,6 +34,7 @@ from echo.base.utils.weight_utils import (
 from echo.mock import MockDendrite
 from echo.utils.config import add_validator_args
 from echo.configs import ServerConfig
+from echo.validator.evaluator import VoiceCloningEvaluator
 
 class BaseValidatorNeuron(BaseNeuron):
     """
@@ -82,7 +83,8 @@ class BaseValidatorNeuron(BaseNeuron):
         self.thread: Union[threading.Thread, None] = None
         self.lock = asyncio.Lock()
         self.server_config = ServerConfig()
-
+        self.evaluator = VoiceCloningEvaluator()
+        
     def serve_axon(self):
         """Serve axon to enable external connections."""
 

@@ -21,7 +21,7 @@ import bittensor as bt
 from echo.utils import download_to_cache
 
 
-async def reward(data: dict, response: bt.Synapse, uid: int) -> float:
+async def reward(original_voice_path: str, transcript: str, response: bt.Synapse, uid: int) -> float:
     """
     Reward the miner response to the voice clone task. This method returns a reward
     value for the miner, which is used to update the miner's score.
@@ -29,7 +29,7 @@ async def reward(data: dict, response: bt.Synapse, uid: int) -> float:
     Returns:
     - float: The reward value for the miner.
     """
-    bt.logging.info(f"Rewarding miner response: {response}, uid: {uid}")
+    bt.logging.info(f"Rewarding miner_uid: {uid} response: {response}")
     if response.result_url is None:
         return 0.0
     
@@ -37,12 +37,23 @@ async def reward(data: dict, response: bt.Synapse, uid: int) -> float:
     result = await download_to_cache(response.result_url)
     if result is None or not os.path.exists(result):
         return 0.0
+
+    evaluation_results = self.evaluator.evaluate_all(
+        reference_audio=original_voice_path,
+        generated_audio=result,
+        text=transcript,
+    )
+    # Print evaluation results in a user-friendly way
+    bt.logging.info("Evaluation Results:")
+    for key, value in evaluation_results.items():
+        bt.logging.info(f"  {key}: {value}")
     
-    return 1.0
+    return evaluation_results["overall_score"]
 
 async def get_rewards(
     self,
-    data: dict,
+    original_voice_path: str,
+    transcript_path: str,
     responses: List[bt.Synapse],
     uids: List[int],
 ) -> np.ndarray:
@@ -50,16 +61,17 @@ async def get_rewards(
     Returns an array of rewards for the given voice clone task and responses.
 
     Args:
-    - data (dict): The data to execute.
+    - original_voice_path (str): The path to the original voice.
+    - transcript_path (str): The path to the transcript.
     - responses (List[bt.Synapse]): A list of responses from the miner.
     - uids (List[int]): A list of uids of the miners.
 
     Returns:
-    - np.ndarray: An array of rewards for the given data and responses.
+    - np.ndarray: An array of rewards for the given original voice, transcript, and responses.
     """
     # Get all the reward results by iteratively calling your reward() function.
     rewards = []
     for response, uid in zip(responses, uids):
-        reward = await reward(data, response, uid)
+        reward = await reward(original_voice_path, transcript_path, response, uid)
         rewards.append(reward)
     return np.array(rewards)
