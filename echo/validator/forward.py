@@ -56,6 +56,11 @@ async def forward(self):
         return
     bt.logging.info(f"Active miners: {active_miners}, count: {len(active_miners)}")
 
+    inactive_miners = [uid for uid in all_miner_uids if responses[uid] is None]
+    if inactive_miners:
+        bt.logging.info(f"Setting scores to 0 for inactive miners: {inactive_miners}")
+        self.set_scores(np.zeros(len(inactive_miners)), inactive_miners)
+
     selected_miners = get_random_uids(self, k=self.server_config.sample_size, among_uids=active_miners)
     bt.logging.info(f"Selected miners: {selected_miners}, count: {len(selected_miners)}")
 

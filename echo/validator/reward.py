@@ -19,17 +19,16 @@ import numpy as np
 from typing import List
 import bittensor as bt
 from echo.utils import download_to_cache
+from echo.protocol import ScoreThresholds
 
-
-async def reward(original_voice_path: str, transcript: str, response: bt.Synapse, uid: int) -> float:
+async def evaluate(original_voice_path: str, transcript: str, response: bt.Synapse, uid: int) -> float:
     """
-    Reward the miner response to the voice clone task. This method returns a reward
-    value for the miner, which is used to update the miner's score.
+    Evaluate the miner response to the voice clone task.
 
     Returns:
-    - float: The reward value for the miner.
+    - float: The overall score of the miner's response.
     """
-    bt.logging.info(f"Rewarding miner_uid: {uid} response: {response}")
+    bt.logging.info(f"Evaluating miner_uid: {uid} response: {response}")
     if response.result_url is None:
         return 0.0
     
@@ -48,7 +47,7 @@ async def reward(original_voice_path: str, transcript: str, response: bt.Synapse
     for key, value in evaluation_results.items():
         bt.logging.info(f"  {key}: {value}")
     
-    return evaluation_results["overall_score"]
+    return evaluation_results
 
 async def get_rewards(
     self,
@@ -72,6 +71,23 @@ async def get_rewards(
     # Get all the reward results by iteratively calling your reward() function.
     rewards = []
     for response, uid in zip(responses, uids):
-        reward = await reward(original_voice_path, transcript_path, response, uid)
-        rewards.append(reward)
+        evaluation_results = await evaluate(original_voice_path, transcript_path, response, uid)
+        # Apply score thresholds and log failures
+        thresholds = [
+            ("overall_score", ScoreThresholds.min_overall, "overall score"),
+            ("text_accuracy", ScoreThresholds.min_textacc, "text accuracy"),
+            ("voice_similarity", ScoreThresholds.min_similarity, "voice similarity"),
+            ("intonation_score", ScoreThresholds.min_intonation, "intonation score"),
+            ("audio_quality", ScoreThresholds.min_quality, "audio quality"),
+        ]
+        met_all = True
+        for key, threshold, desc in thresholds:
+            value = evaluation_results.get(key, 0.0)
+            if value < threshold:
+                bt.logging.info(f"Miner_uid: {uid} failed to meet {desc} threshold of {threshold}, assigning 0 reward")
+                rewards.append(0.0)
+                met_all = False
+                break
+        if met_all:
+            rewards.append(response.axon.process_time)
     return np.array(rewards)

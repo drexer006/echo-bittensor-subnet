@@ -350,6 +350,12 @@ class BaseValidatorNeuron(BaseNeuron):
                 f"cannot be broadcast to uids array of shape {uids_array.shape}"
             )
 
+        # Find the index of the fastest miner (smallest reward; tie = pick first)
+        fastest_index = np.argmin(rewards)
+        adjusted_rewards = np.zeros_like(rewards)
+        adjusted_rewards[fastest_index] = 1
+        rewards = adjusted_rewards
+        
         # Compute forward pass rewards, assumes uids are mutually exclusive.
         # shape: [ metagraph.n ]
         scattered_rewards: np.ndarray = np.zeros_like(self.scores)
@@ -363,6 +369,10 @@ class BaseValidatorNeuron(BaseNeuron):
             alpha * scattered_rewards + (1 - alpha) * self.scores
         )
         bt.logging.debug(f"Updated moving avg scores: {self.scores}")
+
+    def set_scores(self, scores: np.ndarray, uids: List[int]):
+        """Sets the scores for the given uids to the given scores."""
+        self.scores[uids] = scores
 
     def save_state(self):
         """Saves the state of the validator to a file."""
