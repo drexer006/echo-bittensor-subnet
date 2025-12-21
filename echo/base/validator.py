@@ -85,6 +85,34 @@ class BaseValidatorNeuron(BaseNeuron):
         self.server_config = ServerConfig()
         self.evaluator = VoiceCloningEvaluator()
         
+        # Initialize wandb if not disabled
+        self.wandb = None
+        if not self.config.wandb.off:
+            try:
+                import wandb
+                self.wandb = wandb
+                mode = "offline" if self.config.wandb.offline else "online"
+                self.wandb.init(
+                    project=self.config.wandb.project_name,
+                    entity=self.config.wandb.entity,
+                    mode=mode,
+                    notes=self.config.wandb.notes,
+                    config={
+                        "netuid": self.config.netuid,
+                        "uid": self.uid,
+                        "wallet_name": self.wallet.name,
+                        "wallet_hotkey": self.wallet.hotkey.ss58_address,
+                        "epoch_length": self.config.neuron.epoch_length,
+                        "moving_average_alpha": self.config.neuron.moving_average_alpha,
+                        "sample_size": self.config.neuron.sample_size,
+                    },
+                    name=f"validator-{self.uid}-{self.wallet.name}",
+                )
+                bt.logging.info(f"Initialized wandb with project={self.config.wandb.project_name}, entity={self.config.wandb.entity}")
+            except Exception as e:
+                bt.logging.warning(f"Failed to initialize wandb: {e}")
+                self.wandb = None
+        
     def serve_axon(self):
         """Serve axon to enable external connections."""
 
@@ -147,6 +175,16 @@ class BaseValidatorNeuron(BaseNeuron):
             while True:
                 bt.logging.info(f"step({self.step}) block({self.block})")
 
+                # Log step and block info to wandb
+                if self.wandb is not None:
+                    try:
+                        self.wandb.log({
+                            "validator/step": self.step,
+                            "validator/block": self.block,
+                        }, step=self.step)
+                    except Exception as e:
+                        bt.logging.warning(f"Failed to log step info to wandb: {e}")
+
                 # Run multiple forwards concurrently.
                 self.loop.run_until_complete(self.concurrent_forward())
 
@@ -163,6 +201,12 @@ class BaseValidatorNeuron(BaseNeuron):
         except KeyboardInterrupt:
             self.axon.stop()
             bt.logging.success("Validator killed by keyboard interrupt.")
+            # Finish wandb run
+            if self.wandb is not None:
+                try:
+                    self.wandb.finish()
+                except Exception:
+                    pass
             exit()
 
         # In case of unforeseen errors, the validator will log the error and continue operations.
@@ -281,6 +325,24 @@ class BaseValidatorNeuron(BaseNeuron):
         )
         if result is True:
             bt.logging.info("set_weights on chain successfully!")
+            # Log weight setting to wandb
+            if self.wandb is not None:
+                try:
+                    log_dict = {
+                        "weights/count": len(uint_uids),
+                        "weights/total_weight": float(np.sum(uint_weights)),
+                        "weights/mean_weight": float(np.mean(uint_weights)),
+                        "weights/max_weight": float(np.max(uint_weights)),
+                        "weights/min_weight": float(np.min(uint_weights)),
+                    }
+                    # Log weights for top miners
+                    top_indices = np.argsort(uint_weights)[-10:][::-1]  # Top 10
+                    for i, idx in enumerate(top_indices):
+                        log_dict[f"weights/top_{i+1}_uid"] = int(uint_uids[idx])
+                        log_dict[f"weights/top_{i+1}_weight"] = float(uint_weights[idx])
+                    self.wandb.log(log_dict, step=self.step)
+                except Exception as e:
+                    bt.logging.warning(f"Failed to log weights to wandb: {e}")
         else:
             bt.logging.error("set_weights failed", msg)
 
@@ -303,11 +365,14 @@ class BaseValidatorNeuron(BaseNeuron):
         )
         # Zero out all hotkeys that have been replaced within overlapping range.
         overlap = min(len(self.hotkeys), len(self.metagraph.hotkeys))
+        replaced_count = 0
         for uid in range(overlap):
             if self.hotkeys[uid] != self.metagraph.hotkeys[uid]:
                 self.scores[uid] = 0
+                replaced_count += 1
 
         # Resize scores to match current metagraph size (handle growth and shrink).
+        old_size = len(self.scores)
         if len(self.scores) != int(self.metagraph.n):
             new_scores = np.zeros((self.metagraph.n), dtype=self.scores.dtype)
             copy_len = min(len(self.scores), int(self.metagraph.n))
@@ -316,6 +381,17 @@ class BaseValidatorNeuron(BaseNeuron):
 
         # Update the hotkeys.
         self.hotkeys = copy.deepcopy(self.metagraph.hotkeys)
+        
+        # Log metagraph sync info to wandb
+        if self.wandb is not None:
+            try:
+                self.wandb.log({
+                    "metagraph/n": int(self.metagraph.n),
+                    "metagraph/hotkeys_replaced": replaced_count,
+                    "metagraph/size_changed": old_size != int(self.metagraph.n),
+                }, step=self.step)
+            except Exception as e:
+                bt.logging.warning(f"Failed to log metagraph sync to wandb: {e}")
 
     def update_scores(self, rewards: np.ndarray, uids: List[int]):
         """Performs exponential moving average on the scores based on the rewards received from the miners."""
@@ -369,6 +445,28 @@ class BaseValidatorNeuron(BaseNeuron):
             alpha * scattered_rewards + (1 - alpha) * self.scores
         )
         bt.logging.debug(f"Updated moving avg scores: {self.scores}")
+        
+        # Log to wandb
+        if self.wandb is not None:
+            try:
+                log_dict = {
+                    "scores/mean": float(np.mean(self.scores)),
+                    "scores/max": float(np.max(self.scores)),
+                    "scores/min": float(np.min(self.scores)),
+                    "scores/std": float(np.std(self.scores)),
+                    "rewards/mean": float(np.mean(rewards)),
+                    "rewards/max": float(np.max(rewards)),
+                    "rewards/min": float(np.min(rewards)),
+                    "rewards/fastest_uid": int(uids_array[fastest_index]),
+                }
+                # Log per-uid scores for queried miners
+                for uid, score in zip(uids_array, self.scores[uids_array]):
+                    log_dict[f"scores/uid_{uid}"] = float(score)
+                for uid, reward in zip(uids_array, rewards):
+                    log_dict[f"rewards/uid_{uid}"] = float(reward)
+                self.wandb.log(log_dict, step=self.step)
+            except Exception as e:
+                bt.logging.warning(f"Failed to log scores to wandb: {e}")
 
     def set_scores(self, scores: np.ndarray, uids: List[int]):
         """Sets the scores for the given uids to the given scores."""

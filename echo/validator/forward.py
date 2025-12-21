@@ -17,6 +17,7 @@
 
 import time
 import asyncio
+import numpy as np
 import bittensor as bt
 
 from echo.protocol import HelloWorld, CloneVoice
@@ -63,6 +64,19 @@ async def forward(self):
 
     selected_miners = get_random_uids(self, k=self.server_config.sample_size, among_uids=active_miners)
     bt.logging.info(f"Selected miners: {selected_miners}, count: {len(selected_miners)}")
+    
+    # Log miner activity to wandb
+    if self.wandb is not None:
+        try:
+            self.wandb.log({
+                "miners/total_checked": len(all_miner_uids),
+                "miners/active_count": len(active_miners),
+                "miners/inactive_count": len(inactive_miners),
+                "miners/selected_count": len(selected_miners),
+                "miners/active_ratio": len(active_miners) / len(all_miner_uids) if len(all_miner_uids) > 0 else 0.0,
+            }, step=self.step)
+        except Exception as e:
+            bt.logging.warning(f"Failed to log miner activity to wandb: {e}")
 
     # Forward the voice clone task to the selected miners
     bt.logging.info(f"Forwarding voice clone task to selected miners: {selected_miners}")
@@ -75,6 +89,24 @@ async def forward(self):
         ),
     )
     bt.logging.info(f"Received responses: {responses}")
+    
+    # Log response statistics to wandb
+    if self.wandb is not None:
+        try:
+            valid_responses = [r for r in responses if r is not None and hasattr(r, 'result_url') and r.result_url is not None]
+            response_times = [r.axon.process_time for r in valid_responses if hasattr(r, 'axon') and hasattr(r.axon, 'process_time')]
+            log_dict = {
+                "responses/valid_count": len(valid_responses),
+                "responses/total_count": len(responses),
+                "responses/valid_ratio": len(valid_responses) / len(responses) if len(responses) > 0 else 0.0,
+            }
+            if response_times:
+                log_dict["responses/mean_process_time"] = float(np.mean(response_times))
+                log_dict["responses/max_process_time"] = float(np.max(response_times))
+                log_dict["responses/min_process_time"] = float(np.min(response_times))
+            self.wandb.log(log_dict, step=self.step)
+        except Exception as e:
+            bt.logging.warning(f"Failed to log response stats to wandb: {e}")
 
     # Adjust the scores based on responses from miners
     original_voice_path = await download_to_cache(data_to_execute["voice_url"])
