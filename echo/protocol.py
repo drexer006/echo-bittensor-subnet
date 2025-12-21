@@ -45,3 +45,22 @@ class CloneVoice(bt.Synapse):
     transcript_url: Optional[str] = None
     result_url: Optional[str] = None
     timeout: Optional[int] = None
+
+class ScoreThresholds(bt.Synapse):
+    """
+    Protocol synapse for holding minimum allowed score thresholds for miners.
+
+    Abbreviations:
+        min_overall: Minimum allowed overall score.
+        min_textacc: Minimum allowed text accuracy score.
+        min_similarity: Minimum allowed voice similarity score.
+        min_intonation: Minimum allowed intonation score.
+        min_quality: Minimum allowed audio quality score.
+    """
+
+    min_overall: Optional[float] = 0.8
+    min_textacc: Optional[float] = 0.8
+    min_similarity: Optional[float] = 0.8
+    min_intonation: Optional[float] = 0.75
+    min_quality: Optional[float] = 0.85
+
