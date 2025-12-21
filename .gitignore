@@ -165,3 +165,8 @@ testing/
 .vscode/settings.json
 
 outputs/
+
+# PM2 logs
+logs/
+*.log
+.pm2/

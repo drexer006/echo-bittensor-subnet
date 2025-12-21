@@ -63,16 +63,22 @@ Operates autonomously, matching voice cloning requests with available miners, ve
 git clone https://github.com/echoic-labs/echo-bittensor-subnet.git
 cd echo-bittensor-subnet
 
-# Install dependencies
+# Install Python dependencies
 pip install -r requirements.txt
 
 # Install the package
 pip install -e .
 
+# (Optional) Install PM2 for process management (recommended for production)
+npm install -g pm2
+
 # Copy and configure .env file (see Configuration section below)
 cp .env.example .env
 # Miners: Update storage settings in .env
 # Validators: Update API key in .env
+
+# Create logs directory for PM2 (if using PM2)
+mkdir -p logs
 ```
 
 ### Running as a Miner
@@ -121,6 +127,8 @@ BUCKET_NAME=echo-bittensor-subnet
 
 #### Running the Miner
 
+**Option 1: Direct Execution**
+
 ```bash
 # Start a miner node
 python neurons/miner.py \
@@ -128,6 +136,35 @@ python neurons/miner.py \
     --wallet.name <wallet_name> \
     --wallet.hotkey <hotkey_name> \
     --voice_cloning.method xtts
+```
+
+**Option 2: Using PM2 (Recommended for Production)**
+
+PM2 is a process manager that keeps your miner running in the background, automatically restarts it on crashes, and manages logs.
+
+```bash
+# Install PM2 (if not already installed)
+npm install -g pm2
+
+# Edit ecosystem.config.js and update the miner arguments with your configuration
+# Then start the miner with PM2
+pm2 start ecosystem.config.js --only echoic-miner
+
+# View logs
+pm2 logs echoic-miner
+
+# Check status
+pm2 status
+
+# Stop the miner
+pm2 stop echoic-miner
+
+# Restart the miner
+pm2 restart echoic-miner
+
+# Save PM2 configuration to start on system boot
+pm2 save
+pm2 startup
 ```
 
 **Miner Requirements:**
@@ -196,12 +233,43 @@ python neurons/validator.py \
 
 #### Running the Validator
 
+**Option 1: Direct Execution**
+
 ```bash
 # Start a validator node
 python neurons/validator.py \
     --netuid <your_netuid> \
     --wallet.name <wallet_name> \
     --wallet.hotkey <hotkey_name>
+```
+
+**Option 2: Using PM2 (Recommended for Production)**
+
+PM2 is a process manager that keeps your validator running in the background, automatically restarts it on crashes, and manages logs.
+
+```bash
+# Install PM2 (if not already installed)
+npm install -g pm2
+
+# Edit ecosystem.config.js and update the validator arguments with your configuration
+# Then start the validator with PM2
+pm2 start ecosystem.config.js --only echoic-validator
+
+# View logs
+pm2 logs echoic-validator
+
+# Check status
+pm2 status
+
+# Stop the validator
+pm2 stop echoic-validator
+
+# Restart the validator
+pm2 restart echoic-validator
+
+# Save PM2 configuration to start on system boot
+pm2 save
+pm2 startup
 ```
 
 **Validator Configuration Options:**
