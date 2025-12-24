@@ -16,6 +16,7 @@
 # DEALINGS IN THE SOFTWARE.
 
 import requests
+import bittensor as bt
 from echo.configs import ServerConfig
 
 def request_data_from_server(server_config: ServerConfig, params: dict = None, timeout: int = 10):
@@ -33,13 +34,23 @@ def request_data_from_server(server_config: ServerConfig, params: dict = None, t
     Raises:
         requests.HTTPError: If the HTTP request returned an unsuccessful status code.
     """
-    headers = {
-        "Authorization": f"Bearer {server_config.api_key}",
-        "Content-Type": "application/json"
-    }
-    response = requests.get(server_config.url, headers=headers, params=params, timeout=timeout)
-    response.raise_for_status()
-    return response.json()
+    try:
+        headers = {
+            "Authorization": f"Bearer {server_config.api_key}",
+            "Content-Type": "application/json"
+        }
+        response = requests.get(server_config.url, headers=headers, params=params, timeout=timeout)
+        response.raise_for_status()
+        # return response.json()
+        dummy_response = {
+            "voice_url": "https://f005.backblazeb2.com/file/echoic-online-storage/1764766403189333152-340842771382353.mp3",
+            "transcript_url": "https://f005.backblazeb2.com/file/echoic-online-storage/story.txt",
+            "timeout": 60
+        }
+        return dummy_response
+    except Exception as e:
+        bt.logging.error(f"Server connection failed!")
+        return None
 
 def mark_as_processed(server_config: ServerConfig, data_id: str):
     """
@@ -49,10 +60,14 @@ def mark_as_processed(server_config: ServerConfig, data_id: str):
         server_config (ServerConfig): The server configuration.
         data_id (str): The ID of the data to mark as processed.
     """
-    headers = {
-        "Authorization": f"Bearer {server_config.api_key}",
-        "Content-Type": "application/json"
-    }
-    response = requests.post(f"{server_config.url}/processed", headers=headers, json={"data_id": data_id})
-    response.raise_for_status()
-    return response.json()
+    try:
+        headers = {
+            "Authorization": f"Bearer {server_config.api_key}",
+            "Content-Type": "application/json"
+        }
+        response = requests.post(f"{server_config.url}/processed", headers=headers, json={"data_id": data_id})
+        response.raise_for_status()
+        return response.json()
+    except Exception as e:
+        bt.logging.error(f"Server connection failed!")
+        return None

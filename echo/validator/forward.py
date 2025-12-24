@@ -22,7 +22,7 @@ import bittensor as bt
 
 from echo.protocol import HelloWorld, CloneVoice
 from echo.validator.reward import get_rewards
-from echo.utils.uids import get_random_uids
+from echo.utils.uids import get_random_uids, get_all_miner_uids
 from echo.validator.api import request_data_from_server, mark_as_processed
 from echo.utils import download_to_cache
 
@@ -45,24 +45,26 @@ async def forward(self):
         return
 
     # Check the current available miners and randomly select a subset of miners to query
-    all_miner_uids = get_random_uids(self, k=self.metagraph.n.item())
+    all_miner_uids = get_all_miner_uids(self)
+    bt.logging.info(f"All miner uids: {all_miner_uids}")
+    
     responses = await self.dendrite.forward(
         axons=[self.metagraph.axons[uid] for uid in all_miner_uids],
         synapse=HelloWorld(),
     )
-    active_miners = [uid for uid in all_miner_uids if responses[uid] is not None]
+    active_miners = [uid for idx, uid in enumerate(all_miner_uids) if responses[idx] is not None]
     if len(active_miners) == 0:
         bt.logging.error("No active miners available, waiting for new active miners...")
         time.sleep(60)
         return
     bt.logging.info(f"Active miners: {active_miners}, count: {len(active_miners)}")
 
-    inactive_miners = [uid for uid in all_miner_uids if responses[uid] is None]
+    inactive_miners = [uid for idx, uid in enumerate(all_miner_uids) if responses[idx] is None]
     if inactive_miners:
         bt.logging.info(f"Setting scores to 0 for inactive miners: {inactive_miners}")
         self.set_scores(np.zeros(len(inactive_miners)), inactive_miners)
 
-    selected_miners = get_random_uids(self, k=self.server_config.sample_size, among_uids=active_miners)
+    selected_miners = get_random_uids(self, k=self.config.neuron.sample_size, among_uids=active_miners)
     bt.logging.info(f"Selected miners: {selected_miners}, count: {len(selected_miners)}")
     
     # Log miner activity to wandb

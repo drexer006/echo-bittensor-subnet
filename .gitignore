@@ -170,3 +170,4 @@ outputs/
 logs/
 *.log
 .pm2/
+wandb/

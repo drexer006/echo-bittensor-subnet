@@ -52,7 +52,7 @@ async def evaluate(evaluator, original_voice_path: str, transcript: str, respons
 async def get_rewards(
     self,
     original_voice_path: str,
-    transcript_path: str,
+    transcript: str,
     responses: List[bt.Synapse],
     uids: List[int],
 ) -> np.ndarray:
@@ -61,7 +61,7 @@ async def get_rewards(
 
     Args:
     - original_voice_path (str): The path to the original voice.
-    - transcript_path (str): The path to the transcript.
+    - transcript (str): The transcription string.
     - responses (List[bt.Synapse]): A list of responses from the miner.
     - uids (List[int]): A list of uids of the miners.
 
@@ -72,7 +72,7 @@ async def get_rewards(
     rewards = []
     all_evaluation_results = []
     for response, uid in zip(responses, uids):
-        evaluation_results = await evaluate(self.evaluator, original_voice_path, transcript_path, response, uid)
+        evaluation_results = await evaluate(self.evaluator, original_voice_path, transcript, response, uid)
         
         # Log evaluation metrics to wandb
         if self.wandb is not None and evaluation_results:

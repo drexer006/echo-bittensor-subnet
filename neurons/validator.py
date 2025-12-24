@@ -23,6 +23,7 @@ import echo
 
 # import base validator class
 from echo.base.validator import BaseValidatorNeuron
+from echo.validator.forward import forward
 
 
 class Validator(BaseValidatorNeuron):
