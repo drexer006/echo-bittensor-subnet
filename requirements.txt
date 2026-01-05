@@ -6,3 +6,8 @@ torch>=2
 numpy>=1
 setuptools>=68
 wandb>=0.15.0
+bittensor==9.9.0
+minio
+boto3
+pydantic_settings
+librosa
