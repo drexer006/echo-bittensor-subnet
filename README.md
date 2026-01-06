@@ -66,6 +66,13 @@ cd echo-bittensor-subnet
 # Install Python dependencies
 pip install -r requirements.txt
 
+# Install additional requirements based on your role
+# For miners:
+pip install -r miner_additional_requirements.txt
+
+# For validators:
+pip install -r validator_additional_requirements.txt
+
 # Install the package
 pip install -e .
 
@@ -198,6 +205,17 @@ ECHO_API_KEY=your_api_key_here
 **Note:** The `.env` file will be automatically loaded when you run the validator. Keep your API key secure and never commit the `.env` file to version control.
 
 The validator will use this API key to authenticate requests to the EchoIC task server.
+
+#### Installing FFmpeg (Required for Validators)
+
+Before running the validator neuron, validators must install FFmpeg:
+
+```bash
+sudo apt-get update
+sudo apt-get install -y ffmpeg
+```
+
+FFmpeg is required for audio processing and evaluation tasks.
 
 #### Weights & Biases (wandb) Logging
 
