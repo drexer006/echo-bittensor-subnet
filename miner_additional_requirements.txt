@@ -1,0 +1,27 @@
+# Voice Cloning Libraries
+TTS==0.22.0
+torch==2.5.1
+torchaudio==2.5.1
+transformers>=4.33.0,<4.40.0
+librosa>=0.10.0
+soundfile>=0.12.0
+numpy==1.22.0  # Fixed for TTS 0.22.0 compatibility (Python <= 3.10)
+scipy>=1.10.0
+scikit-learn>=1.3.0
+
+# Bark
+bark
+
+# Audio processing
+audioread>=3.0.0
+pydub>=0.25.1
+
+# Evaluation metrics (install separately if conflicts occur)
+# These may have dependency conflicts - install manually if needed:
+# pip install speechbrain pesq pystoi
+speechbrain>=0.5.16
+pystoi>=0.3.3
+
+# Utilities
+tqdm>=4.65.0
+python-dotenv>=1.0.0

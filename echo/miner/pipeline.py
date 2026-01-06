@@ -52,7 +52,6 @@ class VoiceCloningPipeline:
         
         self.device = device
         self.cloners = {}
-        self.evaluator = VoiceCloningEvaluator()
         self.method = method.lower()
 
         # Initialize the selected cloner
