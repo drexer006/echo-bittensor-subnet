@@ -7,6 +7,7 @@ numpy>=1
 setuptools>=68
 wandb>=0.15.0
 bittensor==9.10.0
+bittensor-cli
 minio
 boto3
 pydantic_settings

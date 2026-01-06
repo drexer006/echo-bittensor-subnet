@@ -41,7 +41,8 @@ def request_data_from_server(server_config: ServerConfig, params: dict = None, t
         }
         response = requests.get(server_config.url, headers=headers, params=params, timeout=timeout)
         response.raise_for_status()
-        return response.json()
+        data_list = list(response.json())
+        return data_list[0] if data_list else None
     except Exception as e:
         bt.logging.error(f"Server connection failed!")
         return None

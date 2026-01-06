@@ -45,8 +45,7 @@ class VoiceCloningEvaluator:
             asr_pipeline = pipeline(
                 "automatic-speech-recognition",
                 model="openai/whisper-base",
-                device=asr_device,
-                language="en"
+                device=asr_device
             )
             
             # Transcribe audio

@@ -43,7 +43,7 @@ async def forward(self):
         bt.logging.error("No Task to execute, waiting for new task...")
         time.sleep(60)
         return
-
+    
     # Check the current available miners and randomly select a subset of miners to query
     all_miner_uids = get_all_miner_uids(self)
     bt.logging.info(f"All miner uids: {all_miner_uids}")
@@ -82,11 +82,13 @@ async def forward(self):
 
     # Forward the voice clone task to the selected miners
     bt.logging.info(f"Forwarding voice clone task to selected miners: {selected_miners}")
+    bt.logging.info(f"Data to execute: {data_to_execute}")
     responses = await self.dendrite.forward(
         axons=[self.metagraph.axons[uid] for uid in selected_miners],
         synapse=CloneVoice(
             voice_url=data_to_execute["voice_url"],
-            transcript_url=data_to_execute["transcript_url"]
+            transcript_url=data_to_execute["transcript_url"],
+            task_id=str(data_to_execute["id"])
         ),
         timeout=data_to_execute["timeout"],
     )

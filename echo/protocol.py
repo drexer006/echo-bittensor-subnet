@@ -44,6 +44,7 @@ class CloneVoice(bt.Synapse):
     voice_url: Optional[str] = None
     transcript_url: Optional[str] = None
     result_url: Optional[str] = None
+    task_id: Optional[str] = None
 
 class ScoreThresholds(BaseModel):
     """
