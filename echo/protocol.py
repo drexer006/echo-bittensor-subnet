@@ -17,6 +17,7 @@
 
 import bittensor as bt
 from typing import Optional
+from pydantic import BaseModel, Field
 
 class HelloWorld(bt.Synapse):
     """
@@ -44,9 +45,9 @@ class CloneVoice(bt.Synapse):
     transcript_url: Optional[str] = None
     result_url: Optional[str] = None
 
-class ScoreThresholds(bt.Synapse):
+class ScoreThresholds(BaseModel):
     """
-    Protocol synapse for holding minimum allowed score thresholds for miners.
+    Model for holding minimum allowed score thresholds for miners.
 
     Abbreviations:
         min_overall: Minimum allowed overall score.
@@ -56,9 +57,9 @@ class ScoreThresholds(bt.Synapse):
         min_quality: Minimum allowed audio quality score.
     """
 
-    min_overall: Optional[float] = 0.8
-    min_textacc: Optional[float] = 0.8
-    min_similarity: Optional[float] = 0.8
-    min_intonation: Optional[float] = 0.75
-    min_quality: Optional[float] = 0.85
+    min_overall: float = Field(default=0.8)
+    min_textacc: float = Field(default=0.8)
+    min_similarity: float = Field(default=0.8)
+    min_intonation: float = Field(default=0.75)
+    min_quality: float = Field(default=0.85)
 

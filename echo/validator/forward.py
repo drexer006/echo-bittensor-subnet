@@ -86,11 +86,10 @@ async def forward(self):
         axons=[self.metagraph.axons[uid] for uid in selected_miners],
         synapse=CloneVoice(
             voice_url=data_to_execute["voice_url"],
-            transcript_url=data_to_execute["transcript_url"],
-            timeout=data_to_execute["timeout"],
+            transcript_url=data_to_execute["transcript_url"]
         ),
+        timeout=data_to_execute["timeout"],
     )
-    bt.logging.info(f"Received responses: {responses}")
     
     # Log response statistics to wandb
     if self.wandb is not None:
@@ -129,3 +128,5 @@ async def forward(self):
 
     # Mark as processed the data that has been executed
     mark_as_processed(self.server_config, data_to_execute["id"])
+
+    time.sleep(12)

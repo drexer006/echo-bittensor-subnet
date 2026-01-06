@@ -34,6 +34,16 @@ def request_data_from_server(server_config: ServerConfig, params: dict = None, t
     Raises:
         requests.HTTPError: If the HTTP request returned an unsuccessful status code.
     """
+
+    dummy_response = {
+        "id": "1234567890",
+        "voice_url": "https://f005.backblazeb2.com/file/echoic-online-storage/1764766403189333152-340842771382353.mp3",
+        "transcript_url": "https://f005.backblazeb2.com/file/echoic-online-storage/story.txt",
+        "timeout": 600
+    }
+    
+    return dummy_response
+
     try:
         headers = {
             "Authorization": f"Bearer {server_config.api_key}",
@@ -41,13 +51,7 @@ def request_data_from_server(server_config: ServerConfig, params: dict = None, t
         }
         response = requests.get(server_config.url, headers=headers, params=params, timeout=timeout)
         response.raise_for_status()
-        # return response.json()
-        dummy_response = {
-            "voice_url": "https://f005.backblazeb2.com/file/echoic-online-storage/1764766403189333152-340842771382353.mp3",
-            "transcript_url": "https://f005.backblazeb2.com/file/echoic-online-storage/story.txt",
-            "timeout": 60
-        }
-        return dummy_response
+        return response.json()
     except Exception as e:
         bt.logging.error(f"Server connection failed!")
         return None

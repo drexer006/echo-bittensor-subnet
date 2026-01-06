@@ -28,18 +28,20 @@ async def evaluate(evaluator, original_voice_path: str, transcript: str, respons
     Returns:
     - dict: The evaluation results dictionary.
     """
-    bt.logging.info(f"Evaluating miner_uid: {uid} response: {response}")
-    if response.result_url is None:
+    result_url = response.result_url
+    bt.logging.info(f"Evaluating miner_uid: {uid} response: {result_url}")
+    
+    if result_url is None:
         return {}
     
     # Download the result
-    result = await download_to_cache(response.result_url)
+    result = await download_to_cache(result_url)
     if result is None or not os.path.exists(result):
         return {}
 
     evaluation_results = evaluator.evaluate_all(
-        reference_audio=original_voice_path,
-        generated_audio=result,
+        reference_audio_path=original_voice_path,
+        generated_audio_path=result,
         reference_text=transcript,
     )
     # Print evaluation results in a user-friendly way
@@ -89,11 +91,11 @@ async def get_rewards(
         
         # Apply score thresholds and log failures
         thresholds = [
-            ("overall_score", ScoreThresholds.min_overall, "overall score"),
-            ("text_accuracy", ScoreThresholds.min_textacc, "text accuracy"),
-            ("voice_similarity", ScoreThresholds.min_similarity, "voice similarity"),
-            ("intonation_score", ScoreThresholds.min_intonation, "intonation score"),
-            ("audio_quality", ScoreThresholds.min_quality, "audio quality"),
+            ("overall_score", ScoreThresholds().min_overall, "overall score"),
+            ("text_accuracy", ScoreThresholds().min_textacc, "text accuracy"),
+            ("voice_similarity", ScoreThresholds().min_similarity, "voice similarity"),
+            ("intonation_score", ScoreThresholds().min_intonation, "intonation score"),
+            ("audio_quality", ScoreThresholds().min_quality, "audio quality"),
         ]
         met_all = True
         for key, threshold, desc in thresholds:
