@@ -1,0 +1,2 @@
+speechbrain>=0.5.16
+pystoi>=0.3.3

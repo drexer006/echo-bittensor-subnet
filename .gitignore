@@ -171,3 +171,4 @@ logs/
 *.log
 .pm2/
 wandb/
+pretrained_models/
