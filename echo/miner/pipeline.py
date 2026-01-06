@@ -34,7 +34,7 @@ from .voice_cloner_rvc import RVCVoiceCloner
 import multiprocessing
 import threading
 import traceback
-
+import uuid
 import asyncio
 
 class VoiceCloningPipeline:
@@ -52,7 +52,6 @@ class VoiceCloningPipeline:
         
         self.device = device
         self.cloners = {}
-        self.evaluator = VoiceCloningEvaluator()
         self.method = method.lower()
 
         # Initialize the selected cloner
@@ -167,12 +166,13 @@ class VoiceCloningPipeline:
         bt.logging.success(f"Voice cloned successfully: {cloned_voice_path}")
         
         # Upload to storage (blocking, so run in thread to avoid blocking event loop)
-        def upload_and_get_url():
+        async def upload_and_get_url():
             try:
-                storage_client.upload_file(cloned_voice_path)
-                return storage_client.get_presigned_url(cloned_voice_path)
+                object_name = str(uuid.uuid4())
+                await storage_client.upload_file(object_name, cloned_voice_path)
+                return await storage_client.get_presigned_url(object_name)
             except Exception as e:
                 bt.logging.error(f"Error uploading voice to storage: {str(e)}")
                 return None
 
-        return await loop.run_in_executor(None, upload_and_get_url)
+        return await upload_and_get_url()

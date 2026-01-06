@@ -28,18 +28,20 @@ async def evaluate(evaluator, original_voice_path: str, transcript: str, respons
     Returns:
     - dict: The evaluation results dictionary.
     """
-    bt.logging.info(f"Evaluating miner_uid: {uid} response: {response}")
-    if response.result_url is None:
+    result_url = response.result_url
+    bt.logging.info(f"Evaluating miner_uid: {uid} response: {result_url}")
+    
+    if result_url is None:
         return {}
     
     # Download the result
-    result = await download_to_cache(response.result_url)
+    result = await download_to_cache(result_url)
     if result is None or not os.path.exists(result):
         return {}
 
     evaluation_results = evaluator.evaluate_all(
-        reference_audio=original_voice_path,
-        generated_audio=result,
+        reference_audio_path=original_voice_path,
+        generated_audio_path=result,
         reference_text=transcript,
     )
     # Print evaluation results in a user-friendly way
@@ -52,7 +54,7 @@ async def evaluate(evaluator, original_voice_path: str, transcript: str, respons
 async def get_rewards(
     self,
     original_voice_path: str,
-    transcript_path: str,
+    transcript: str,
     responses: List[bt.Synapse],
     uids: List[int],
 ) -> np.ndarray:
@@ -61,7 +63,7 @@ async def get_rewards(
 
     Args:
     - original_voice_path (str): The path to the original voice.
-    - transcript_path (str): The path to the transcript.
+    - transcript (str): The transcription string.
     - responses (List[bt.Synapse]): A list of responses from the miner.
     - uids (List[int]): A list of uids of the miners.
 
@@ -72,7 +74,7 @@ async def get_rewards(
     rewards = []
     all_evaluation_results = []
     for response, uid in zip(responses, uids):
-        evaluation_results = await evaluate(self.evaluator, original_voice_path, transcript_path, response, uid)
+        evaluation_results = await evaluate(self.evaluator, original_voice_path, transcript, response, uid)
         
         # Log evaluation metrics to wandb
         if self.wandb is not None and evaluation_results:
@@ -89,11 +91,11 @@ async def get_rewards(
         
         # Apply score thresholds and log failures
         thresholds = [
-            ("overall_score", ScoreThresholds.min_overall, "overall score"),
-            ("text_accuracy", ScoreThresholds.min_textacc, "text accuracy"),
-            ("voice_similarity", ScoreThresholds.min_similarity, "voice similarity"),
-            ("intonation_score", ScoreThresholds.min_intonation, "intonation score"),
-            ("audio_quality", ScoreThresholds.min_quality, "audio quality"),
+            ("overall_score", ScoreThresholds().min_overall, "overall score"),
+            ("text_accuracy", ScoreThresholds().min_textacc, "text accuracy"),
+            ("voice_similarity", ScoreThresholds().min_similarity, "voice similarity"),
+            ("intonation_score", ScoreThresholds().min_intonation, "intonation score"),
+            ("audio_quality", ScoreThresholds().min_quality, "audio quality"),
         ]
         met_all = True
         for key, threshold, desc in thresholds:

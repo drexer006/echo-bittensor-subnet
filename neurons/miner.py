@@ -20,30 +20,34 @@ import typing
 import bittensor as bt
 import echo
 from echo.base.miner import BaseMinerNeuron
-from typing import overload, Union
+from typing import overload, Union, Tuple
 from echo.utils import download_to_cache
+from echo.protocol import HelloWorld, CloneVoice
 
 class Miner(BaseMinerNeuron):
     """
     EchoIC Labs miner neuron class.
     """
 
+    def __init__(self, config=None):
+        super(Miner, self).__init__(config=config)
+
     # Forward functions
 
     async def forward_hello_world(
-        self, synapse: echo.protocol.HelloWorld
-    ) -> echo.protocol.HelloWorld:
+        self, synapse: HelloWorld
+    ) -> HelloWorld:
         """
         Processes the incoming synapse by performing a hello world operation and returning the synapse.
         """
 
-        synapse.version = self.__spec_version__
+        synapse.version = self.spec_version
 
         return synapse
 
     async def forward_clone_voice(
-        self, synapse: echo.protocol.CloneVoice
-    ) -> echo.protocol.CloneVoice:
+        self, synapse: CloneVoice
+    ) -> CloneVoice:
         """
         Processes the incoming synapse by performing a clone voice operation and returning the result to the validator.
         """
@@ -68,14 +72,17 @@ class Miner(BaseMinerNeuron):
 
     # Blacklist functions
 
-    @overload
-    async def blacklist_hello_world(self, synapse: echo.protocol.HelloWorld) -> typing.Tuple[bool, str]: ...
-    @overload
-    async def blacklist_clone_voice(self, synapse: echo.protocol.CloneVoice) -> typing.Tuple[bool, str]: ...
+    async def blacklist_hello_world(
+        self, synapse: HelloWorld
+    ) -> Tuple[bool, str]:
+        return False, "Hotkey recognized!"
 
-    async def blacklist_requests(
-        self, synapse: Union[echo.protocol.HelloWorld]
-    ) -> typing.Tuple[bool, str]:
+    async def blacklist_clone_voice(
+        self, synapse: CloneVoice
+    ) -> Tuple[bool, str]:
+
+        return False, "Hotkey recognized!"
+
         """
         Determines whether a request should be blacklisted based on the hotkey status.
         """
@@ -119,13 +126,13 @@ class Miner(BaseMinerNeuron):
 
     # Priority functions
 
-    @overload
-    async def priority_hello_world(self, synapse: echo.protocol.HelloWorld) -> float: ...
-    @overload
-    async def priority_clone_voice(self, synapse: echo.protocol.CloneVoice) -> float: ...
-
-    async def priority_requests(
-        self, synapse: Union[echo.protocol.HelloWorld]
+    async def priority_hello_world(
+        self, synapse: HelloWorld
+    ) -> float:
+        return 1.0
+    
+    async def priority_clone_voice(
+        self, synapse: CloneVoice
     ) -> float:
         """
         Assigns a priority to requests based on the stake of the requesting entity.
@@ -153,4 +160,4 @@ if __name__ == "__main__":
     with Miner() as miner:
         while True:
             bt.logging.info(f"Miner running... {time.time()}")
-            time.sleep(5)
+            time.sleep(60)

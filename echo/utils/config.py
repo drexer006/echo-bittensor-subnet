@@ -88,13 +88,6 @@ def add_args(cls, parser):
     )
 
     parser.add_argument(
-        "--mock",
-        action="store_true",
-        help="Mock neuron and all network components.",
-        default=False,
-    )
-
-    parser.add_argument(
         "--neuron.events_retention_size",
         type=str,
         help="Events retention size.",
@@ -144,7 +137,7 @@ def add_miner_args(cls, parser):
         "--blacklist.force_validator_permit",
         action="store_true",
         help="If set, we will force incoming requests to have a permit.",
-        default=False,
+        default=True,
     )
 
     parser.add_argument(
@@ -152,20 +145,6 @@ def add_miner_args(cls, parser):
         action="store_true",
         help="If set, miners will accept queries from non registered entities. (Dangerous!)",
         default=False,
-    )
-
-    parser.add_argument(
-        "--wandb.project_name",
-        type=str,
-        default="echo-miners",
-        help="Wandb project to log to.",
-    )
-
-    parser.add_argument(
-        "--wandb.entity",
-        type=str,
-        default="opentensor-dev",
-        help="Wandb entity to log to.",
     )
 
     parser.add_argument(
@@ -249,7 +228,7 @@ def add_validator_args(cls, parser):
         "--wandb.entity",
         type=str,
         help="The wandb entity/organization to log to.",
-        default="echoic",
+        default="echoic-bittensor-subnet",
     )
 
 

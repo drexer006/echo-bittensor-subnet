@@ -34,6 +34,8 @@ def get_all_miner_uids(self) -> List[int]:
     """
     uids = []
     for uid in range(self.metagraph.n.item()):
+        if uid == self.uid:
+            continue
         uid_is_available = check_uid_availability(
             self.metagraph, uid, self.config.neuron.vpermit_tao_limit
         )

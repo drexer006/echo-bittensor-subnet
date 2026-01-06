@@ -26,8 +26,6 @@ from abc import ABC, abstractmethod
 from echo.utils.config import check_config, add_args, config
 from echo.utils.misc import ttl_get_block
 from echo import __spec_version__ as spec_version
-from echo.mock import MockSubtensor, MockMetagraph
-
 
 class BaseNeuron(ABC):
     """
@@ -79,18 +77,9 @@ class BaseNeuron(ABC):
         bt.logging.info("Setting up bittensor objects.")
 
         # The wallet holds the cryptographic key pairs for the miner.
-        if self.config.mock:
-            self.wallet = bt.MockWallet(config=self.config)
-            self.subtensor = MockSubtensor(
-                self.config.netuid, wallet=self.wallet
-            )
-            self.metagraph = MockMetagraph(
-                self.config.netuid, subtensor=self.subtensor
-            )
-        else:
-            self.wallet = bt.wallet(config=self.config)
-            self.subtensor = bt.subtensor(config=self.config)
-            self.metagraph = self.subtensor.metagraph(self.config.netuid)
+        self.wallet = bt.wallet(config=self.config)
+        self.subtensor = bt.subtensor(config=self.config)
+        self.metagraph = self.subtensor.metagraph(self.config.netuid)
 
         bt.logging.info(f"Wallet: {self.wallet}")
         bt.logging.info(f"Subtensor: {self.subtensor}")
@@ -107,10 +96,6 @@ class BaseNeuron(ABC):
             f"Running neuron on subnet: {self.config.netuid} with uid {self.uid} using network: {self.subtensor.chain_endpoint}"
         )
         self.step = 0
-
-    @abstractmethod
-    async def forward(self, synapse: bt.Synapse) -> bt.Synapse:
-        ...
 
     @abstractmethod
     def run(self):
@@ -166,6 +151,7 @@ class BaseNeuron(ABC):
             (self.block - self.metagraph.last_update[self.uid])
             > self.config.neuron.epoch_length
             and self.neuron_type != "MinerNeuron"
+            and self.step % 100 == 0
         )  # don't set weights if you're a miner
 
     def save_state(self):

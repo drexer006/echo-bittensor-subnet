@@ -16,7 +16,7 @@
 # DEALINGS IN THE SOFTWARE.
 
 # Define the version of the echo module.
-__version__ = "0.0.0"
+__version__ = "1.0.0"
 version_split = __version__.split(".")
 __spec_version__ = (
     (1000 * int(version_split[0]))
@@ -28,4 +28,3 @@ __spec_version__ = (
 from . import protocol
 from . import base
 from . import validator
-from . import api

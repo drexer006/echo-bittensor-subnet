@@ -66,7 +66,7 @@ class VoiceCloningEvaluator:
             # Exact match
             exact_match = 1.0 if predicted_text == reference_lower else 0.0
             
-            return {
+            result = {
                 "predicted_text": predicted_text,
                 "reference_text": reference_lower,
                 "word_precision": word_precision,
@@ -75,7 +75,8 @@ class VoiceCloningEvaluator:
                 "exact_match": exact_match,
                 "word_overlap_ratio": word_overlap / len(ref_words) if len(ref_words) > 0 else 0
             }
-            
+            return result
+
         except Exception as e:
             print(f"Warning: Text accuracy evaluation failed: {str(e)}")
             return {
@@ -277,13 +278,14 @@ class VoiceCloningEvaluator:
             # Combined intonation score
             intonation_score = (pitch_correlation * 0.6 + normalized_diff * 0.2 + energy_correlation * 0.2)
             
-            return {
+            result = {
                 "intonation_score": float(intonation_score),
                 "pitch_correlation": float(pitch_correlation),
                 "pitch_normalized_diff": float(normalized_diff),
                 "energy_correlation": float(energy_correlation),
                 "mean_pitch_diff_hz": float(mean_diff)
             }
+            return result
             
         except Exception as e:
             print(f"Warning: Intonation evaluation failed: {str(e)}")
@@ -307,7 +309,7 @@ class VoiceCloningEvaluator:
         """
         
         results = {
-            "text_accuracy": self.evaluate_text_accuracy(reference_text, reference_audio_path).get("word_f1", 0.0),
+            "text_accuracy": self.evaluate_text_accuracy(reference_text, generated_audio_path).get("word_f1", 0.0),
             "audio_quality": 1.0 - min(self.evaluate_audio_quality(generated_audio_path).get("clipping_ratio", 1.0), 1.0),
             "voice_similarity": self.evaluate_voice_similarity(
                 reference_audio_path, generated_audio_path
