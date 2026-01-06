@@ -51,7 +51,7 @@ Operates autonomously, matching voice cloning requests with available miners, ve
 
 ### Prerequisites
 
-- Python 3.8+
+- **Python 3.8+** (Note: **Python <= 3.10 is mandatory for miners** due to TTS compatibility requirements)
 - CUDA-capable GPU (recommended for miners)
 - Bittensor wallet configured
 - Registration on the EchoIC subnet (netuid)
@@ -89,6 +89,8 @@ mkdir -p logs
 ```
 
 ### Running as a Miner
+
+**Important:** Miners **must** use Python <= 3.10 due to TTS library compatibility requirements. Python 3.11+ is not supported for miners.
 
 Miner nodes process voice cloning requests using one of four supported methods:
 
