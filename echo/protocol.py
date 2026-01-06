@@ -27,7 +27,7 @@ class HelloWorld(bt.Synapse):
         version: The version of the hello world operation.
     """
 
-    version: Optional[str] = None
+    version: Optional[int] = None
 
 class CloneVoice(bt.Synapse):
     """
@@ -38,13 +38,11 @@ class CloneVoice(bt.Synapse):
         voice_url: The URL of the voice to clone.
         transcript_url: The URL of the transcript to clone.
         result_url: The URL of the cloned voice.
-        timeout: The timeout for the clone voice task.
     """
 
     voice_url: Optional[str] = None
     transcript_url: Optional[str] = None
     result_url: Optional[str] = None
-    timeout: Optional[int] = None
 
 class ScoreThresholds(bt.Synapse):
     """

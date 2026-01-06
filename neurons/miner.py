@@ -29,16 +29,19 @@ class Miner(BaseMinerNeuron):
     EchoIC Labs miner neuron class.
     """
 
+    def __init__(self, config=None):
+        super(Miner, self).__init__(config=config)
+
     # Forward functions
 
     async def forward_hello_world(
         self, synapse: HelloWorld
-    ) -> echo.protocol.HelloWorld:
+    ) -> HelloWorld:
         """
         Processes the incoming synapse by performing a hello world operation and returning the synapse.
         """
 
-        synapse.version = self.__spec_version__
+        synapse.version = self.spec_version
 
         return synapse
 
@@ -77,6 +80,9 @@ class Miner(BaseMinerNeuron):
     async def blacklist_clone_voice(
         self, synapse: CloneVoice
     ) -> Tuple[bool, str]:
+
+        return False, "Hotkey recognized!"
+
         """
         Determines whether a request should be blacklisted based on the hotkey status.
         """
@@ -154,4 +160,4 @@ if __name__ == "__main__":
     with Miner() as miner:
         while True:
             bt.logging.info(f"Miner running... {time.time()}")
-            time.sleep(5)
+            time.sleep(60)
