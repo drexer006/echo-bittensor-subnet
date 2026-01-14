@@ -39,7 +39,7 @@ async def forward(self):
     """
     # Request Data to the server
     data_to_execute = request_data_from_server(self.server_config)
-    if data_to_execute is None:
+    if not data_to_execute:
         bt.logging.error("No Task to execute, waiting for new task...")
         time.sleep(60)
         return
@@ -86,8 +86,8 @@ async def forward(self):
     responses = await self.dendrite.forward(
         axons=[self.metagraph.axons[uid] for uid in selected_miners],
         synapse=CloneVoice(
-            voice_url=data_to_execute["voice_url"],
-            transcript_url=data_to_execute["transcript_url"],
+            voice_url=data_to_execute["voiceUrl"],
+            transcript_url=data_to_execute["transcriptUrl"],
             task_id=str(data_to_execute["id"])
         ),
         timeout=data_to_execute["timeout"],

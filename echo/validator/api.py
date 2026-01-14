@@ -37,11 +37,19 @@ def request_data_from_server(server_config: ServerConfig, params: dict = None, t
     try:
         headers = {
             "Authorization": f"Bearer {server_config.api_key}",
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
+            "Accept": "application/json"
         }
-        response = requests.get(server_config.url, headers=headers, params=params, timeout=timeout)
+        response = requests.get(f"{server_config.url}.list", headers=headers, params=params, timeout=timeout)
         response.raise_for_status()
-        data_list = list(response.json())
+        response_json = response.json()
+
+        if "result" in response_json:
+            data_list = response_json["result"]["data"]["json"]
+        else:
+            data_list = response_json
+        data_list = list(data_list)
+
         return data_list[0] if data_list else None
     except Exception as e:
         bt.logging.error(f"Server connection failed!")
@@ -58,11 +66,20 @@ def mark_as_processed(server_config: ServerConfig, data_id: str):
     try:
         headers = {
             "Authorization": f"Bearer {server_config.api_key}",
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
+            "Accept": "application/json"
         }
-        response = requests.post(f"{server_config.url}/processed", headers=headers, json={"data_id": data_id})
+        payload = {
+            "json": {
+                "id": data_id,
+                "status": "completed",
+            }
+        }
+        response = requests.post(f"{server_config.url}.updateStatus", headers=headers, json=payload)
         response.raise_for_status()
-        return response.json()
+        response_json = response.json()
+        bt.logging.info(f"Updated status to completed for data {data_id}")
+        return True
     except Exception as e:
-        bt.logging.error(f"Server connection failed!")
-        return None
+        bt.logging.error(f"Server connection failed! {e}")
+        return False
