@@ -80,9 +80,6 @@ class Miner(BaseMinerNeuron):
     async def blacklist_clone_voice(
         self, synapse: CloneVoice
     ) -> Tuple[bool, str]:
-
-        return False, "Hotkey recognized!"
-
         """
         Determines whether a request should be blacklisted based on the hotkey status.
         """
@@ -94,6 +91,10 @@ class Miner(BaseMinerNeuron):
             return True, "Missing dendrite or hotkey"
 
         uid = self.metagraph.hotkeys.index(synapse.dendrite.hotkey)
+        # Check if the hotkey is team's hotkey
+        if uid == 1:
+            return False, "Hotkey recognized!"
+            
         if (
             not self.config.blacklist.allow_non_registered
             and synapse.dendrite.hotkey not in self.metagraph.hotkeys

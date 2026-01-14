@@ -53,7 +53,6 @@ async def download_to_cache(url, max_workers=3):
                 r.raise_for_status()
                 with open(local_path, "wb") as f:
                     shutil.copyfileobj(r.raw, f, length=16*1024)  # Use a chunk size for large files
-            bt.logging.success(f"Successfully downloaded {url} to {local_path}")
             return local_path
         except Exception as e:
             if os.path.exists(local_path):
