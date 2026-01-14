@@ -52,7 +52,7 @@ async def forward(self):
         axons=[self.metagraph.axons[uid] for uid in all_miner_uids],
         synapse=HelloWorld(),
     )
-    active_miners = [uid for idx, uid in enumerate(all_miner_uids) if responses[idx] is not None]
+    active_miners = [uid for idx, uid in enumerate(all_miner_uids) if getattr(responses[idx], 'version', None) is not None]
     if len(active_miners) == 0:
         bt.logging.error("No active miners available, waiting for new active miners...")
         time.sleep(60)
@@ -114,6 +114,11 @@ async def forward(self):
     # Adjust the scores based on responses from miners
     original_voice_path = await download_to_cache(data_to_execute["voiceUrl"])
     transcript_path = await download_to_cache(data_to_execute["transcriptUrl"])
+
+    if not original_voice_path or not transcript_path:
+        bt.logging.error(f"Failed to download original voice or transcript")
+        time.sleep(60)
+        return
 
     # Read transcript asynchronously in a threadpool for large files
     loop = asyncio.get_running_loop()
