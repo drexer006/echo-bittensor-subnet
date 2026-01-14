@@ -66,15 +66,15 @@ cd echo-bittensor-subnet
 # Install Python dependencies
 pip install -r requirements.txt
 
+# Install the package
+pip install -e .
+
 # Install additional requirements based on your role
 # For miners:
 pip install -r miner_additional_requirements.txt
 
 # For validators:
 pip install -r validator_additional_requirements.txt
-
-# Install the package
-pip install -e .
 
 # (Optional) Install PM2 for process management (recommended for production)
 npm install -g pm2
