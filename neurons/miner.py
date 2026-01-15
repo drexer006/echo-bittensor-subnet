@@ -90,11 +90,7 @@ class Miner(BaseMinerNeuron):
             )
             return True, "Missing dendrite or hotkey"
 
-        uid = self.metagraph.hotkeys.index(synapse.dendrite.hotkey)
-        # Check if the hotkey is team's hotkey
-        if uid == 1:
-            return False, "Hotkey recognized!"
-            
+        # Check if the hotkey is registered first (before calling .index())
         if (
             not self.config.blacklist.allow_non_registered
             and synapse.dendrite.hotkey not in self.metagraph.hotkeys
@@ -105,6 +101,12 @@ class Miner(BaseMinerNeuron):
             )
             return True, "Unrecognized hotkey"
 
+        # Now safe to get the uid since we've checked the hotkey exists
+        uid = self.metagraph.hotkeys.index(synapse.dendrite.hotkey)
+        # Check if the hotkey is team's hotkey
+        if uid == 1:
+            return False, "Hotkey recognized!"
+
         if self.config.blacklist.force_validator_permit:
             # If the config is set to force validator permit, then we should only allow requests from validators.
             if not self.metagraph.validator_permit[uid]:
@@ -113,7 +115,7 @@ class Miner(BaseMinerNeuron):
                 )
                 return True, "Non-validator hotkey"
         
-        if self.metagraph.S[caller_uid] < self.config.neuron.vpermit_tao_limit:
+        if self.metagraph.S[uid] < self.config.neuron.vpermit_tao_limit:
             # Filter validator permit with stake.
             bt.logging.warning(
                 f"Blacklisting a request from non-validator hotkey {synapse.dendrite.hotkey}"
@@ -142,6 +144,13 @@ class Miner(BaseMinerNeuron):
         if synapse.dendrite is None or synapse.dendrite.hotkey is None:
             bt.logging.warning(
                 "Received a request without a dendrite or hotkey."
+            )
+            return 0.0
+
+        # Check if hotkey exists before calling .index()
+        if synapse.dendrite.hotkey not in self.metagraph.hotkeys:
+            bt.logging.trace(
+                f"Hotkey {synapse.dendrite.hotkey} not found in metagraph, returning 0.0 priority"
             )
             return 0.0
 

@@ -86,7 +86,9 @@ class RVCVoiceCloner:
             import torch
             
             # Ensure output directory exists
-            os.makedirs(os.path.dirname(output_path) if os.path.dirname(output_path) else ".", exist_ok=True)
+            output_dir = os.path.dirname(output_path)
+            if output_dir:
+                os.makedirs(output_dir, exist_ok=True)
             
             bt.logging.info(f"Loading TTS model: {tts_model_name}...")
             processor = SpeechT5Processor.from_pretrained("microsoft/speecht5_tts")

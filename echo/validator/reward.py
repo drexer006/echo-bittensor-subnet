@@ -28,33 +28,38 @@ async def evaluate(evaluator, original_voice_path: str, transcript: str, respons
     Returns:
     - dict: The evaluation results dictionary.
     """
-    result_url = response.result_url
-    bt.logging.info(f"Evaluating miner_uid: {uid} response: {result_url}")
-    
-    if result_url is None:
-        return {}
-    
-    # Download the result
-    result = await download_to_cache(result_url)
-    if result is None or not os.path.exists(result):
-        return {}
+    try:
+        result_url = response.result_url
+        bt.logging.info(f"Evaluating miner_uid: {uid} response: {result_url}")
+        
+        if result_url is None:
+            return {}
+        
+        # Download the result
+        result = await download_to_cache(result_url)
+        if result is None or not os.path.exists(result):
+            return {}
 
-    evaluation_results = evaluator.evaluate_all(
-        reference_audio_path=original_voice_path,
-        generated_audio_path=result,
-        reference_text=transcript,
-    )
-    # Print evaluation results in a user-friendly way
-    bt.logging.info("Evaluation Results:")
-    for key, value in evaluation_results.items():
-        bt.logging.info(f"  {key}: {value}")
-    
-    return evaluation_results
+        evaluation_results = evaluator.evaluate_all(
+            reference_audio_path=original_voice_path,
+            generated_audio_path=result,
+            reference_text=transcript,
+        )
+        # Print evaluation results in a user-friendly way
+        bt.logging.info("Evaluation Results:")
+        for key, value in evaluation_results.items():
+            bt.logging.info(f"  {key}: {value}")
+        return evaluation_results
+
+    except Exception as e:
+        bt.logging.error(f"Failed to evaluate miner_uid: {uid} {e}")
+        return {}
 
 async def get_rewards(
     self,
     original_voice_path: str,
     transcript: str,
+    timeout: int,
     responses: List[bt.Synapse],
     uids: List[int],
 ) -> np.ndarray:
@@ -64,6 +69,7 @@ async def get_rewards(
     Args:
     - original_voice_path (str): The path to the original voice.
     - transcript (str): The transcription string.
+    - timeout (int): The timeout for the voice clone task.
     - responses (List[bt.Synapse]): A list of responses from the miner.
     - uids (List[int]): A list of uids of the miners.
 
@@ -102,7 +108,7 @@ async def get_rewards(
             value = evaluation_results.get(key, 0.0)
             if value < threshold:
                 bt.logging.info(f"Miner_uid: {uid} failed to meet {desc} threshold of {threshold}, assigning 0 reward")
-                rewards.append(0.0)
+                rewards.append(timeout) # timeout means 0 reward
                 met_all = False
                 break
         if met_all:
