@@ -40,19 +40,14 @@ def request_data_from_server(server_config: ServerConfig, params: dict = None, t
             "Content-Type": "application/json",
             "Accept": "application/json"
         }
-        response = requests.get(f"{server_config.url}.list", headers=headers, params=params, timeout=timeout)
+        response = requests.get(f"{server_config.url}/rest/pending-synthetic-data", headers=headers, params=params, timeout=timeout)
         response.raise_for_status()
         response_json = response.json()
-
-        if "result" in response_json:
-            data_list = response_json["result"]["data"]["json"]
-        else:
-            data_list = response_json
-        data_list = list(data_list)
+        data_list = list(response_json)
 
         return data_list[0] if data_list else None
     except Exception as e:
-        bt.logging.error(f"Server connection failed!")
+        bt.logging.error(f"Server connection failed! {e}")
         return None
 
 def mark_as_processed(server_config: ServerConfig, data_id: str):
@@ -75,7 +70,7 @@ def mark_as_processed(server_config: ServerConfig, data_id: str):
                 "status": "completed",
             }
         }
-        response = requests.post(f"{server_config.url}.updateStatus", headers=headers, json=payload)
+        response = requests.post(f"{server_config.url}/trpc/syntheticDataValidation.updateStatus", headers=headers, json=payload)
         response.raise_for_status()
         response_json = response.json()
         bt.logging.info(f"Updated status to completed for data {data_id}")

@@ -13,7 +13,12 @@ from typing import Dict, List, Tuple
 import warnings
 warnings.filterwarnings('ignore')
 
+def _sigmoid(x: float) -> float:
+    return float(1.0 / (1.0 + np.exp(-x)))
 
+def _clamp01(x: float) -> float:
+    return float(np.clip(x, 0.0, 1.0))
+    
 class VoiceCloningEvaluator:
     def __init__(self):
         """Initialize the evaluator with necessary models and tools."""
@@ -66,7 +71,7 @@ class VoiceCloningEvaluator:
             # Exact match
             exact_match = 1.0 if predicted_text == reference_lower else 0.0
             
-            result = {
+            return {
                 "predicted_text": predicted_text,
                 "reference_text": reference_lower,
                 "word_precision": word_precision,
@@ -75,8 +80,7 @@ class VoiceCloningEvaluator:
                 "exact_match": exact_match,
                 "word_overlap_ratio": word_overlap / len(ref_words) if len(ref_words) > 0 else 0
             }
-            return result
-
+            
         except Exception as e:
             print(f"Warning: Text accuracy evaluation failed: {str(e)}")
             return {
@@ -131,6 +135,36 @@ class VoiceCloningEvaluator:
             return {
                 "error": str(e)
             }
+
+    def overall_voice_similarity(
+        self,
+        speaker_score: float,
+        mfcc_cosine_similarity: float,
+        pitch_similarity: float,
+        *,
+        w_speaker: float = 0.70,
+        w_mfcc: float = 0.20,
+        w_pitch: float = 0.10,
+        speaker_sigmoid_scale: float = 1.0,
+    ) -> float:
+        """
+        Returns a single similarity score in [0, 1].
+        """
+
+        # 1) Speaker score -> [0,1] via sigmoid (robust to unknown score ranges)
+        speaker_sim = _sigmoid(float(speaker_score) * speaker_sigmoid_scale)
+
+        # 2) MFCC cosine [-1,1] -> [0,1]
+        mfcc_sim = (float(mfcc_cosine_similarity) + 1.0) / 2.0
+        mfcc_sim = _clamp01(mfcc_sim)
+
+        # 3) Pitch similarity -> clamp
+        pitch_sim = _clamp01(float(pitch_similarity))
+
+        # 4) Weighted average -> [0,1]
+        denom = (w_speaker + w_mfcc + w_pitch) + 1e-12
+        overall = (w_speaker * speaker_sim + w_mfcc * mfcc_sim + w_pitch * pitch_sim) / denom
+        return _clamp01(overall)
     
     def evaluate_voice_similarity(self, reference_audio_path: str, 
                                    generated_audio_path: str) -> Dict:
@@ -204,7 +238,8 @@ class VoiceCloningEvaluator:
                 "speaker_similarity_score": float(score),
                 "speaker_match": bool(prediction),
                 "mfcc_cosine_similarity": float(cosine_sim),
-                "pitch_similarity": float(pitch_similarity)
+                "pitch_similarity": float(pitch_similarity),
+                "voice_similarity_score": self.overall_voice_similarity(score, cosine_sim, pitch_similarity)
             }
             
         except Exception as e:
@@ -276,16 +311,27 @@ class VoiceCloningEvaluator:
                 energy_correlation = 0.0
             
             # Combined intonation score
-            intonation_score = (pitch_correlation * 0.6 + normalized_diff * 0.2 + energy_correlation * 0.2)
-            
-            result = {
+            pitch_corr_sim = _clamp01((pitch_correlation + 1.0) / 2.0)
+            energy_corr_sim = _clamp01((energy_correlation + 1.0) / 2.0)
+            pitch_diff_sim = _clamp01(normalized_diff)
+            w_pitch_corr = 0.5
+            w_pitch_diff = 0.3
+            w_energy = 0.2
+
+            intonation_score = (
+                w_pitch_corr * pitch_corr_sim +
+                w_pitch_diff * pitch_diff_sim +
+                w_energy * energy_corr_sim
+            )
+            intonation_score = _clamp01(intonation_score)
+
+            return {
                 "intonation_score": float(intonation_score),
                 "pitch_correlation": float(pitch_correlation),
                 "pitch_normalized_diff": float(normalized_diff),
                 "energy_correlation": float(energy_correlation),
                 "mean_pitch_diff_hz": float(mean_diff)
             }
-            return result
             
         except Exception as e:
             print(f"Warning: Intonation evaluation failed: {str(e)}")
@@ -313,10 +359,10 @@ class VoiceCloningEvaluator:
             "audio_quality": 1.0 - min(self.evaluate_audio_quality(generated_audio_path).get("clipping_ratio", 1.0), 1.0),
             "voice_similarity": self.evaluate_voice_similarity(
                 reference_audio_path, generated_audio_path
-            ).get("speaker_similarity_score", 0.0),
+            ).get("voice_similarity_score", 0.0),
             "intonation_score": self.evaluate_intonation(
                 reference_audio_path, generated_audio_path
-            ).get("intonation_score", 0.0)
+            ).get("intonation_score", 0.0),
         }
         
         # Compute overall score (weighted average)
@@ -329,7 +375,7 @@ class VoiceCloningEvaluator:
         results["overall_score"] = overall_score
         
         return results
-    
+
 def main():
     """Example usage"""
     import argparse
@@ -362,4 +408,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
