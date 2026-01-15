@@ -58,7 +58,7 @@ class ScoreThresholds(BaseModel):
         min_quality: Minimum allowed audio quality score.
     """
 
-    min_overall: float = Field(default=0.75)
+    min_overall: float = Field(default=0.7)
     min_textacc: float = Field(default=0.9)
     min_similarity: float = Field(default=0.6)
     min_intonation: float = Field(default=0.5)

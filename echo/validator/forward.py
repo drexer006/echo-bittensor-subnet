@@ -83,14 +83,19 @@ async def forward(self):
     # Forward the voice clone task to the selected miners
     bt.logging.info(f"Forwarding voice clone task to selected miners: {selected_miners}")
     bt.logging.info(f"Data to execute: {data_to_execute}")
+
+    voice_url = str(data_to_execute["voiceUrl"])
+    transcript_url = str(data_to_execute["transcriptUrl"])
+    task_id = str(data_to_execute["id"])
+    timeout = int(data_to_execute["timeout"])
     responses = await self.dendrite.forward(
         axons=[self.metagraph.axons[uid] for uid in selected_miners],
         synapse=CloneVoice(
-            voice_url=data_to_execute["voiceUrl"],
-            transcript_url=data_to_execute["transcriptUrl"],
-            task_id=str(data_to_execute["id"])
+            voice_url=voice_url,
+            transcript_url=transcript_url,
+            task_id=task_id
         ),
-        timeout=data_to_execute["timeout"],
+        timeout=timeout,
     )
     
     # Log response statistics to wandb
@@ -112,8 +117,8 @@ async def forward(self):
             bt.logging.warning(f"Failed to log response stats to wandb: {e}")
 
     # Adjust the scores based on responses from miners
-    original_voice_path = await download_to_cache(data_to_execute["voiceUrl"])
-    transcript_path = await download_to_cache(data_to_execute["transcriptUrl"])
+    original_voice_path = await download_to_cache(voice_url)
+    transcript_path = await download_to_cache(transcript_url)
 
     if not original_voice_path or not transcript_path:
         bt.logging.error(f"Failed to download original voice or transcript")
@@ -127,7 +132,7 @@ async def forward(self):
             return f.read().strip()
     transcript = await loop.run_in_executor(None, read_transcript)
 
-    rewards = await get_rewards(self, original_voice_path=original_voice_path, transcript=transcript, responses=responses, uids=selected_miners)
+    rewards = await get_rewards(self, original_voice_path=original_voice_path, transcript=transcript, timeout=timeout, responses=responses, uids=selected_miners)
 
     bt.logging.info(f"Scored responses: {rewards}")
     # Update the scores based on the rewards. You may want to define your own update_scores function for custom behavior.

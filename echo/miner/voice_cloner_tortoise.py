@@ -60,7 +60,9 @@ class TortoiseVoiceCloner:
         
         try:
             # Ensure output directory exists
-            os.makedirs(os.path.dirname(output_path) if os.path.dirname(output_path) else ".", exist_ok=True)
+            output_dir = os.path.dirname(output_path)
+            if output_dir:
+                os.makedirs(output_dir, exist_ok=True)
             
             # Use reference audio as voice sample if not provided
             if voice_samples is None:

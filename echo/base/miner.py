@@ -77,7 +77,7 @@ class BaseMinerNeuron(BaseNeuron):
         self.should_exit: bool = False
         self.is_running: bool = False
         self.thread: Union[threading.Thread, None] = None
-        self.lock = asyncio.Lock()
+        self.lock = None  # Will be created in run() after event loop is set up
         self.voice_cloning_pipeline = VoiceCloningPipeline(method=self.config.voice_cloning.method)
 
     def run(self):
@@ -105,6 +105,19 @@ class BaseMinerNeuron(BaseNeuron):
 
         # Check that miner is registered on the network.
         self.sync()
+
+        # Create a new event loop for this background thread
+        # Event loops are thread-local, so we need one for the background thread
+        # The axon needs an event loop to handle async operations
+        try:
+            loop = asyncio.get_event_loop()
+        except RuntimeError:
+            loop = asyncio.new_event_loop()
+            asyncio.set_event_loop(loop)
+        self.loop = loop
+        
+        # Create the lock now that we have an event loop
+        self.lock = asyncio.Lock()
 
         # Serve passes the axon information to the network + netuid we are hosting on.
         # This will auto-update if the axon port of external ip have changed.
@@ -141,11 +154,20 @@ class BaseMinerNeuron(BaseNeuron):
         except KeyboardInterrupt:
             self.axon.stop()
             bt.logging.success("Miner killed by keyboard interrupt.")
+            # Clean up event loop
+            if hasattr(self, 'loop') and self.loop and not self.loop.is_closed():
+                self.loop.close()
             exit()
 
         # In case of unforeseen errors, the miner will log the error and continue operations.
         except Exception as e:
             bt.logging.error(traceback.format_exc())
+            # Clean up event loop on fatal error
+            if hasattr(self, 'loop') and self.loop and not self.loop.is_closed():
+                try:
+                    self.loop.close()
+                except Exception:
+                    pass
 
     def run_in_background_thread(self):
         """

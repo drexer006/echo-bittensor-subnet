@@ -46,7 +46,9 @@ class XTTSVoiceCloner:
         """
         try:
             # Ensure output directory exists
-            os.makedirs(os.path.dirname(output_path) if os.path.dirname(output_path) else ".", exist_ok=True)
+            output_dir = os.path.dirname(output_path)
+            if output_dir:
+                os.makedirs(output_dir, exist_ok=True)
             
             # Generate cloned voice
             bt.logging.info(f"Cloning voice from {reference_audio_path}...")

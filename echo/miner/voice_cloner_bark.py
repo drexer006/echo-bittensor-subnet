@@ -66,7 +66,9 @@ class BarkVoiceCloner:
         """
         try:
             # Ensure output directory exists
-            os.makedirs(os.path.dirname(output_path) if os.path.dirname(output_path) else ".", exist_ok=True)
+            output_dir = os.path.dirname(output_path)
+            if output_dir:
+                os.makedirs(output_dir, exist_ok=True)
             
             bt.logging.info(f"Loading reference audio from {reference_audio_path}...")
             reference_audio, _ = librosa.load(reference_audio_path, sr=self.sample_rate)
