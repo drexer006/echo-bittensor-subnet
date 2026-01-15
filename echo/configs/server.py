@@ -5,5 +5,5 @@ import os
 load_dotenv()
 
 class ServerConfig(BaseModel):
-    url: str = Field(default=os.getenv("SERVER_URL", "https://echo-ic.com/api/trpc/syntheticDataValidation"))
+    url: str = Field(default=os.getenv("SERVER_URL", "https://echo-ic.com/api"))
     api_key: str = Field(default=os.getenv("ECHO_API_KEY", "YOUR_API_KEY"))
