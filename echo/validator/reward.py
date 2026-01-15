@@ -92,10 +92,10 @@ async def get_rewards(
         # Apply score thresholds and log failures
         thresholds = [
             ("overall_score", ScoreThresholds().min_overall, "overall score"),
-            ("text_accuracy", ScoreThresholds().min_textacc, "text accuracy"),
-            ("voice_similarity", ScoreThresholds().min_similarity, "voice similarity"),
-            ("intonation_score", ScoreThresholds().min_intonation, "intonation score"),
-            ("audio_quality", ScoreThresholds().min_quality, "audio quality"),
+            # ("text_accuracy", ScoreThresholds().min_textacc, "text accuracy"),
+            # ("voice_similarity", ScoreThresholds().min_similarity, "voice similarity"),
+            # ("intonation_score", ScoreThresholds().min_intonation, "intonation score"),
+            # ("audio_quality", ScoreThresholds().min_quality, "audio quality"),
         ]
         met_all = True
         for key, threshold, desc in thresholds:
